@@ -92,7 +92,7 @@ let weekOffset=0, focus=null, search="", view="mine", listeners=[], weekListener
 
 function stopListeners(){listeners.forEach(u=>u());listeners=[];if(weekListener){weekListener();weekListener=null}}
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.hidden=s.id!==id)}
-function nameOf(mail){if(!mail)return "";const t=team.get(mail);if(t)return t.name;return isChef&&mail===me?"Chef":mail}
+function nameOf(mail){if(!mail)return "";const t=team.get(mail);if(t)return t.name;return isChef&&mail===me?"Admin":mail}
 // 8 Farben (--p0 … --p7 in index.html)
 const COLORS=8;
 function colorOf(mail){const t=team.get(mail);return t?mod(t.color||0,COLORS):0}
@@ -162,7 +162,7 @@ $("login-form").addEventListener("submit",async e=>{
   try{
     if(mode==="register"){
       const name=$("login-name").value.trim().slice(0,60);
-      if(!name)return loginError("Bitte deinen Namen eingeben, damit dein Chef weiß, wer du bist.");
+      if(!name)return loginError("Bitte deinen Namen eingeben, damit der Admin weiß, wer du bist.");
       if(pass.length<8)return loginError("Das Passwort braucht mindestens 8 Zeichen.");
       if(pass!==$("login-pass2").value)return loginError("Die beiden Passwörter sind nicht gleich.");
       const cred=await createUserWithEmailAndPassword(auth,mail,pass);
@@ -304,7 +304,7 @@ function watchWeek(){
 /* ---------- Anzeige ---------- */
 function render(){
   if($("screen-app").hidden)return;
-  $("who-label").textContent=isChef&&!team.has(me)?"Angemeldet als Chef":nameOf(me)+(isChef?" (Chef)":"");
+  $("who-label").textContent=isChef&&!team.has(me)?"Angemeldet als Admin":nameOf(me)+(isChef?" (Admin)":"");
   document.querySelectorAll("#viewtabs button").forEach(b=>{b.classList.toggle("on",b.dataset.view===view);b.setAttribute("aria-pressed",b.dataset.view===view)});
   $("view-mine").hidden=view!=="mine";
   $("view-plan").hidden=view!=="plan";
@@ -316,7 +316,7 @@ function render(){
 function renderAlerts(){
   const today=todayIso();
   if(isGuest){
-    $("alerts").innerHTML='<div class="guest" role="status"><h2>Willkommen'+(myName?", "+esc(myName):"")+'!</h2><p>Du kannst den Plan schon ansehen. Dein Chef bestätigt noch, wer du bist. Danach kannst du bei deinen Diensten „Ich kann nicht“ und bei offenen Diensten „Ich übernehme“ tippen.</p></div>';
+    $("alerts").innerHTML='<div class="guest" role="status"><h2>Willkommen'+(myName?", "+esc(myName):"")+'!</h2><p>Du kannst den Plan schon ansehen. Ein Admin bestätigt noch, wer du bist. Danach kannst du bei deinen Diensten „Ich kann nicht“ und bei offenen Diensten „Ich übernehme“ tippen.</p></div>';
     return;
   }
   if(!isChef){
@@ -355,7 +355,7 @@ function renderMine(){
   }else{
     h+='<div class="mylist">'+list.map(s=>{
       let cls="ok", st="Du bist eingeteilt";
-      if(s.taker===me&&s.status==="wait"){cls="pend";st="Übernommen – wartet auf Bestätigung vom Chef"}
+      if(s.taker===me&&s.status==="wait"){cls="pend";st="Übernommen – wartet auf Bestätigung vom Admin"}
       else if(s.status==="open"){cls="gone";st="Abgesagt – es wird jemand gesucht"}
       else if(s.status==="wait"){cls="gone";st="Abgesagt – "+esc(nameOf(s.taker))+" will übernehmen"}
       const rel=relDay(s.date);
@@ -461,14 +461,14 @@ function openShift(id,date){
       '<button class="btn ghost" data-a="close">Abbrechen</button><button class="btn" type="submit" form="shift-form">Speichern</button></div>');
   }else{
     let body="", btns='';
-    if(isGuest){body=(s.status==="open"?"Dieser Dienst ist offen.":s.status==="wait"?esc(nameOf(s.taker))+" will übernehmen.":"Eingeteilt: "+esc(nameOf(s.who))+".")+" Ändern kannst du erst, wenn dein Chef bestätigt hat, wer du bist."}
+    if(isGuest){body=(s.status==="open"?"Dieser Dienst ist offen.":s.status==="wait"?esc(nameOf(s.taker))+" will übernehmen.":"Eingeteilt: "+esc(nameOf(s.who))+".")+" Ändern kannst du erst, wenn ein Admin bestätigt hat, wer du bist."}
     else if(s.status==="ok"&&s.who===me){
       body="Das ist dein Dienst. Wenn du nicht kannst, sehen alle anderen, dass jemand gesucht wird.";
       btns='<button class="btn warn-ghost wide" data-a="askcant" data-id="'+s.id+'">Ich kann nicht</button>';
     }
     else if(s.status==="open"&&s.gaveUp!==me){body="Dieser Dienst ist offen. Kannst du einspringen?";btns='<button class="btn wide" data-a="take" data-id="'+s.id+'">Ich übernehme</button>'}
     else if(s.status==="open"){body="Du hast diesen Dienst abgesagt. Es wird jemand gesucht."}
-    else if(s.status==="wait"){body=(s.taker===me?"Du willst":esc(nameOf(s.taker))+" will")+" diesen Dienst übernehmen. Der Chef muss noch bestätigen."}
+    else if(s.status==="wait"){body=(s.taker===me?"Du willst":esc(nameOf(s.taker))+" will")+" diesen Dienst übernehmen. Ein Admin muss noch bestätigen."}
     else body="Eingeteilt: "+esc(nameOf(s.who))+".";
     openModal('<h3>'+longDate(s.date)+'</h3><p class="big">'+s.from+" bis "+s.to+' Uhr</p>'+(overnight(s)?'<p>Endet am nächsten Morgen.</p>':'')+
       '<p>'+body+'</p><div id="confirm-box"></div><div class="btns stack">'+btns+'<button class="btn ghost wide" data-a="close">Schließen</button></div>');
@@ -479,13 +479,13 @@ function openShift(id,date){
 function openTeam(){
   const members=[...team.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name,"de"));
   const link=DEMO?"https://mitarbeiterdienstplan-assistenz.github.io/":location.origin+location.pathname;
-  openModal('<h3>Mitarbeiter</h3><p>Jeder mit Konto kann den Plan ansehen. Absagen und Übernehmen kann nur, wen du bestätigt hast. Neue Anmeldungen erscheinen oben unter „Neue Anmeldungen“.'+(isOwner?' Chefs dürfen alles ändern wie du.':'')+'</p>'+
+  openModal('<h3>Mitarbeiter</h3><p>Jeder mit Konto kann den Plan ansehen. Absagen und Übernehmen kann nur, wen du bestätigt hast. Neue Anmeldungen erscheinen oben unter „Neue Anmeldungen“.'+(isOwner?' Admins dürfen alles ändern wie du.':'')+'</p>'+
     '<div class="teamlist">'+(members.length?members.map(([mail,t])=>
-      '<div class="trow"><span class="av" style="background:var(--p'+mod(t.color||0,COLORS)+')">'+esc(initials(t.name))+'</span><span class="tx"><b>'+esc(t.name)+(admins.has(mail)?'<em class="chefbadge">Chef</em>':'')+'</b>'+
+      '<div class="trow"><span class="av" style="background:var(--p'+mod(t.color||0,COLORS)+')">'+esc(initials(t.name))+'</span><span class="tx"><b>'+esc(t.name)+(admins.has(mail)?'<em class="chefbadge">Admin</em>':'')+'</b>'+
       (noMail(mail)?'<span class="nomail">Noch nicht angemeldet</span>':'<span>'+esc(mail)+'</span>')+
       '<span>Soll pro Woche: '+hm((Number(t.soll)||0)*60)+'</span></span>'+
       (noMail(mail)?'<button class="btn ghost small" data-a="addmail" data-n="'+esc(mail)+'">E-Mail eintragen</button>'
-        :isOwner?'<button class="btn ghost small" data-a="askadmin" data-n="'+esc(mail)+'">'+(admins.has(mail)?"Chef-Rechte wegnehmen":"Zum Chef machen")+'</button>':'')+
+        :isOwner?'<button class="btn ghost small" data-a="askadmin" data-n="'+esc(mail)+'">'+(admins.has(mail)?"Admin-Rechte wegnehmen":"Zum Admin machen")+'</button>':'')+
       '<button class="btn del small" data-a="askrm" data-n="'+esc(mail)+'">Entfernen</button></div>').join(""):'<p class="note">Noch niemand eingetragen.</p>')+'</div>'+
     '<form id="team-form" class="fields">'+
       '<label class="field wide">Name<input id="t-name" autocomplete="off" placeholder="z. B. Anna Meier" required></label>'+
@@ -507,7 +507,7 @@ async function act(a,el){
       el.textContent="Ja, ich sage ab"; el.className="btn warn wide"; el.dataset.a="cant"; return;
     }
     if(a==="cant"){await store.update(id,{status:"open",gaveUp:me,taker:null});closeModal();toast("Abgesagt","Alle sehen jetzt, dass jemand gesucht wird.")}
-    if(a==="take"){await store.update(id,{status:"wait",taker:me});closeModal();toast("Danke!","Du hast dich gemeldet. Der Chef muss noch bestätigen.")}
+    if(a==="take"){await store.update(id,{status:"wait",taker:me});closeModal();toast("Danke!","Du hast dich gemeldet. Ein Admin muss noch bestätigen.")}
     if(a==="ok"&&s){const tk=s.taker;await store.update(id,{who:tk,status:"ok",taker:null,gaveUp:null});closeModal();toast("Erfolgreich",nameOf(tk)+" übernimmt den Dienst.")}
     if(a==="no"){await store.update(id,{status:"open",taker:null});closeModal();toast("Abgelehnt","Der Dienst ist wieder offen.")}
     if(a==="askdel"){el.textContent="Wirklich löschen?";el.dataset.a="del"}
@@ -524,11 +524,11 @@ async function act(a,el){
       await store.link(el.dataset.m,{name,soll:0,color:freeColor()},null);closeModal();toast("Bestätigt",name+" ist neu im Plan und kann ihn sehen.")}
     if(a==="askreject"){el.textContent="Wirklich ablehnen? Dann sieht die Person den Plan nicht mehr.";el.dataset.a="reject";return}
     if(a==="reject"){await store.reject(el.dataset.m);closeModal();toast("Abgelehnt","Diese E-Mail kann den Plan nicht mehr sehen.")}
-    if(a==="askadmin"){const on=!admins.has(el.dataset.n);el.textContent=on?"Wirklich zum Chef machen? Darf dann alles ändern.":"Wirklich Chef-Rechte wegnehmen?";el.dataset.a="admin";return}
-    if(a==="admin"){const n=el.dataset.n,on=!admins.has(n);await store.setAdmin(n,on);toast(on?"Chef-Rechte gegeben":"Chef-Rechte weggenommen",nameOf(n)+(on?" ist jetzt auch Chef.":" ist kein Chef mehr."));setTimeout(openTeam,50)}
+    if(a==="askadmin"){const on=!admins.has(el.dataset.n);el.textContent=on?"Wirklich zum Admin machen? Darf dann alles ändern.":"Wirklich Admin-Rechte wegnehmen?";el.dataset.a="admin";return}
+    if(a==="admin"){const n=el.dataset.n,on=!admins.has(n);await store.setAdmin(n,on);toast(on?"Admin-Rechte gegeben":"Admin-Rechte weggenommen",nameOf(n)+(on?" ist jetzt auch Admin.":" ist kein Admin mehr."));setTimeout(openTeam,50)}
     if(a==="askrm"){el.textContent="Wirklich entfernen? (Dienste bleiben im Plan)";el.dataset.a="rm"}
     else if(a==="rm"){const n=el.dataset.n,adm=admins.has(n);
-      if(adm&&!isOwner){toast("Geht nicht","Einen Chef kann nur der Hauptchef entfernen.",true);return}
+      if(adm&&!isOwner){toast("Geht nicht","Einen Admin kann nur der Haupt-Admin entfernen.",true);return}
       await store.teamDel(n,adm);toast("Entfernt",noMail(n)?"Die Person steht nicht mehr im Plan.":"Diese E-Mail kann den Plan nicht mehr sehen.");setTimeout(openTeam,50)}
     if(a==="copy"){
       const t=$("share-link").textContent;
@@ -608,7 +608,7 @@ function freeColor(){const used=new Set([...team.values()].map(t=>t.color));let 
 function mailProblem(mail){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail))return "Bitte eine gültige E-Mail eingeben.";
   if(team.has(mail))return "Diese E-Mail ist schon eingetragen.";
-  if(mail===me)return "Das ist deine eigene E-Mail, die hat als Chef schon Zugriff.";
+  if(mail===me)return "Das ist deine eigene E-Mail, die hat als Admin schon Zugriff.";
   return "";
 }
 // Fenster „Wer ist das?“: neue Anmeldung einer Person aus dem Plan zuordnen

@@ -225,7 +225,7 @@ h2,h3{margin:0;text-wrap:balance}
       <button type="button" class="on" id="tab-login" role="tab" aria-selected="true">Anmelden</button>
       <button type="button" id="tab-register" role="tab" aria-selected="false">Registrieren</button>
     </div>
-    <p class="note" id="register-hint" hidden>Gib deinen Namen, deine E-Mail und ein eigenes Passwort ein. Danach siehst du den Plan. Sobald dein Chef bestätigt hat, wer du bist, kannst du auch absagen und übernehmen.</p>
+    <p class="note" id="register-hint" hidden>Gib deinen Namen, deine E-Mail und ein eigenes Passwort ein. Danach siehst du den Plan. Sobald ein Admin bestätigt hat, wer du bist, kannst du auch absagen und übernehmen.</p>
     <label class="field" id="name-wrap" hidden>Dein Name
       <input type="text" id="login-name" autocomplete="name" maxlength="60">
     </label>
@@ -261,7 +261,7 @@ h2,h3{margin:0;text-wrap:balance}
   <div class="auth">
     <div id="denied-text">
       <h2>Kein Zugriff</h2>
-      <p class="note">Für <b id="denied-mail"></b> ist der Dienstplan gesperrt. Wenn das ein Irrtum ist, sprich bitte deinen Chef an.</p>
+      <p class="note">Für <b id="denied-mail"></b> ist der Dienstplan gesperrt. Wenn das ein Irrtum ist, sprich bitte einen Admin an.</p>
     </div>
     <div id="denied-net" hidden>
       <h2>Keine Verbindung</h2>
@@ -312,6 +312,6 @@ h2,h3{margin:0;text-wrap:balance}
 <div class="modal" id="modal" hidden><div class="dialog" role="dialog" aria-modal="true" id="dialog"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
